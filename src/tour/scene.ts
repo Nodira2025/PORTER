@@ -98,7 +98,7 @@ export function startTour(
     hotspot.hidden =
       !!animation ||
       Math.abs(p.x) > 0.83 ||
-      p.y < -0.3 ||
+      p.y < -0.48 ||
       p.y > 0.55 ||
       p.z > 1 ||
       p.z < 0;

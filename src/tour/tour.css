@@ -230,6 +230,9 @@
   }
 }
 @media (max-width: 720px) {
+  body:has(#nl-badge-frame) .walk-bottom {
+    padding-bottom: max(54px, env(safe-area-inset-bottom));
+  }
   .walk header {
     padding-block: 13px;
   }
