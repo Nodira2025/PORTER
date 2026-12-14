@@ -11,6 +11,14 @@ Este acceso abre la demo existente en el navegador. No crea una cuenta de Supaba
 
 En **Carta y recetas** aparecen los 72 productos transcritos de Instagram, con precio pendiente y botón **Completar ficha**. La ficha exige un precio positivo y queda oculta hasta que se active expresamente. Las fotos de las láminas son referencia histórica; al publicar un producto se puede incorporar su fotografía individual actual.
 
+## Visita de Barrio Norte y carta interactiva
+
+En `/recorrido` se puede entrar por la puerta de Muñecas 749, girar arrastrando la vista y avanzar por salón, barra, escenario y patio. Las flechas laterales giran y las verticales cambian de sector. Cada parada tiene un acceso a la carta. El modelo se descarga al entrar al recorrido. Si el dispositivo carece de WebGL 2 se muestra la galería. La opción de movimiento reducido del dispositivo elimina los desplazamientos de cámara.
+
+Es una interpretación de las [referencias de Google](https://share.google/hvAHLRedv7SnMjcSD) y [Porter en Instagram](https://www.instagram.com/porter.brew.house/). Las proporciones, distribución, mural y equipamiento son aproximados. Las imágenes de portada, las ilustraciones de la carta, los materiales y cuatro vistas de la galería se generaron para esta presentación. La imagen de música en vivo procede de [la publicación del local](https://www.instagram.com/porter.brew.house/p/DaY-Zs-kflR/). Antes de presentar las vistas como registro del local, validar el modelo con planos o fotos actualizadas y reemplazar las ilustraciones por material autorizado.
+
+La carta de referencia en `/carta` conserva las láminas originales y separa los productos sin precio del catálogo comercial. La persona puede guardar favoritos en el navegador, buscar por ingrediente, deslizar entre fichas y descubrir una combinación de cocina y barra. Las combinaciones son propuestas de la interfaz. No implican descuentos. Para ensayar el carrito con precios de ejemplo, usar `/carta?demo=1`. La carta comercial lee los precios, fotos y disponibilidad del catálogo de la sucursal.
+
 ## Antes del primer servicio
 
 - Recibir la carta vigente y los precios por sucursal. Los productos de demo son ilustrativos y nunca se importan a producción automáticamente.

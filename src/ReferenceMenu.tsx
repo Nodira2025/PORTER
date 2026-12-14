@@ -11,6 +11,7 @@ import {
 import type { Product } from "./types";
 import { Button, Modal } from "./components";
 import "./reference-menu.css";
+import { Tasting } from "./Tasting";
 
 export function ReferenceMenu({
   existingIds = [],
@@ -48,116 +49,122 @@ export function ReferenceMenu({
           : "reference-menu margin-top"
       }
     >
-      <div className="section-top">
-        <div>
-          <span className="eyebrow">DE LAS HISTORIAS DE PORTER</span>
-          {standalone ? (
-            <h1>La carta de Porter.</h1>
-          ) : (
-            <h2>Productos por completar.</h2>
-          )}
-          <p>{pending.length} productos identificados en el destacado Menú.</p>
-        </div>
-        <a
-          className="text-link"
-          href={MENU_SOURCE}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Ver destacado original <ArrowUpRight size={17} />
-        </a>
-      </div>
-      <div className="info-banner">
-        <BookOpen size={24} />
-        <div>
-          <strong>Precios y disponibilidad a confirmar.</strong>
-          <p>
-            Esta selección se transcribió de historias antiguas, consultadas el{" "}
-            {MENU_CHECKED}. Consultá al personal por la carta vigente de cada
-            sucursal.
-          </p>
-        </div>
-      </div>
-      {onEdit && (
-        <p className="muted">
-          Podés completar cada ficha y su precio. Se guarda oculta hasta que
-          actives “Visible en la carta”. Las imágenes de las láminas son
-          referencias; cargá la foto del producto al publicarlo.
-        </p>
-      )}
-      <div className="menu-toolbar">
-        <div className="category-tabs">
-          {["Todo", ...new Set(pending.map((p) => p.category))].map((c) => (
-            <button
-              key={c}
-              className={category === c ? "selected" : ""}
-              onClick={() => setCategory(c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-        <input
-          className="search-input"
-          aria-label="Buscar productos de las historias"
-          placeholder="Buscar en la carta…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
-      <div className="product-grid reference-grid">
-        {visible.map((p) => (
-          <article className="product-card" key={p.id}>
-            {p.crop && p.image_url ? (
-              <div
-                className="reference-photo"
-                style={{ aspectRatio: `${p.crop[2]}/${p.crop[3]}` }}
-              >
-                <img
-                  src={p.image_url}
-                  alt={`${p.name}, imagen de la carta publicada por Porter`}
-                  loading="lazy"
-                  style={{
-                    width: `${(480 / p.crop[2]) * 100}%`,
-                    left: `${(-p.crop[0] / p.crop[2]) * 100}%`,
-                    top: `${(-p.crop[1] / p.crop[3]) * 100}%`,
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="reference-label">
-                <Utensils size={20} />
-                <span>{p.category}</span>
-              </div>
-            )}
-            <div className="product-body">
-              <div className="product-category">{p.category}</div>
-              <h3>{p.name}</h3>
-              <p>{p.description}</p>
-              <div className="product-bottom">
-                <strong className="pending-price">Precio a confirmar</strong>
-                {onEdit ? (
-                  <Button
-                    className="outline small"
-                    onClick={() => onEdit(referenceToDraft(p))}
-                  >
-                    Completar ficha
-                  </Button>
-                ) : p.image_url ? (
-                  <button
-                    className="text-link"
-                    onClick={() => setSheet(p.image_url)}
-                  >
-                    Ver fuente <ArrowUpRight size={15} />
-                  </button>
-                ) : null}
-              </div>
+      {standalone ? (
+        <Tasting items={pending} openSheet={setSheet} />
+      ) : (
+        <>
+          <div className="section-top">
+            <div>
+              <span className="eyebrow">DE LAS HISTORIAS DE PORTER</span>
+              <h2>Productos por completar.</h2>
+              <p>
+                {pending.length} productos identificados en el destacado Menú.
+              </p>
             </div>
-          </article>
-        ))}
-      </div>
-      {!visible.length && (
-        <p className="empty">No encontramos productos con esa búsqueda.</p>
+            <a
+              className="text-link"
+              href={MENU_SOURCE}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Ver destacado original <ArrowUpRight size={17} />
+            </a>
+          </div>
+          <div className="info-banner">
+            <BookOpen size={24} />
+            <div>
+              <strong>Precios y disponibilidad a confirmar.</strong>
+              <p>
+                Esta selección se transcribió de historias antiguas, consultadas
+                el {MENU_CHECKED}. Consultá al personal por la carta vigente de
+                cada sucursal.
+              </p>
+            </div>
+          </div>
+          {onEdit && (
+            <p className="muted">
+              Podés completar cada ficha y su precio. Se guarda oculta hasta que
+              actives “Visible en la carta”. Las imágenes de las láminas son
+              referencias; cargá la foto del producto al publicarlo.
+            </p>
+          )}
+          <div className="menu-toolbar">
+            <div className="category-tabs">
+              {["Todo", ...new Set(pending.map((p) => p.category))].map((c) => (
+                <button
+                  key={c}
+                  className={category === c ? "selected" : ""}
+                  onClick={() => setCategory(c)}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+            <input
+              className="search-input"
+              aria-label="Buscar productos de las historias"
+              placeholder="Buscar en la carta…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="product-grid reference-grid">
+            {visible.map((p) => (
+              <article className="product-card" key={p.id}>
+                {p.crop && p.image_url ? (
+                  <div
+                    className="reference-photo"
+                    style={{ aspectRatio: `${p.crop[2]}/${p.crop[3]}` }}
+                  >
+                    <img
+                      src={p.image_url}
+                      alt={`${p.name}, imagen de la carta publicada por Porter`}
+                      loading="lazy"
+                      style={{
+                        width: `${(480 / p.crop[2]) * 100}%`,
+                        left: `${(-p.crop[0] / p.crop[2]) * 100}%`,
+                        top: `${(-p.crop[1] / p.crop[3]) * 100}%`,
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <div className="reference-label">
+                    <Utensils size={20} />
+                    <span>{p.category}</span>
+                  </div>
+                )}
+                <div className="product-body">
+                  <div className="product-category">{p.category}</div>
+                  <h3>{p.name}</h3>
+                  <p>{p.description}</p>
+                  <div className="product-bottom">
+                    <strong className="pending-price">
+                      Precio a confirmar
+                    </strong>
+                    {onEdit ? (
+                      <Button
+                        className="outline small"
+                        onClick={() => onEdit(referenceToDraft(p))}
+                      >
+                        Completar ficha
+                      </Button>
+                    ) : p.image_url ? (
+                      <button
+                        className="text-link"
+                        onClick={() => setSheet(p.image_url)}
+                      >
+                        Ver fuente <ArrowUpRight size={15} />
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+          {!visible.length && (
+            <p className="empty">No encontramos productos con esa búsqueda.</p>
+          )}
+        </>
       )}
       <details className="reference-sheets panel margin-top">
         <summary>Ver las láminas originales recuperadas</summary>

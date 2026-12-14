@@ -1,0 +1,341 @@
+.walk {
+  position: relative;
+  isolation: isolate;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  min-height: 340px;
+  background: #111511;
+  color: #fff4e3;
+  --pad: clamp(16px, 4vw, 80px);
+}
+.walk a,
+.walk button {
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid #fff4df55;
+  border-radius: 6px;
+  background: #100f0dd9;
+  font-size: 14px;
+  font-weight: 650;
+  min-height: 44px;
+  padding: 0 15px;
+  transition: 0.22s;
+}
+.walk button:hover,
+.walk a:hover {
+  background: #514334;
+}
+.walk-world,
+.walk-world canvas,
+.walk-view,
+.walk::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.walk::before {
+  content: "";
+  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    #090705db,
+    transparent 20%,
+    transparent 60%,
+    #060605f5 94%
+  );
+}
+.walk-world,
+.walk-view {
+  z-index: -2;
+}
+.walk-view {
+  object-fit: cover;
+  animation: walk-arrive 0.7s ease both;
+}
+.walk-world.is-still {
+  visibility: hidden;
+}
+.walk-world canvas {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.walk-world canvas:active {
+  cursor: grabbing;
+}
+.walk .walk-door {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: #f7ca81;
+  color: #18100b;
+  border-radius: 50%;
+  width: 44px;
+  padding: 0;
+  animation: porter-pulse 2s infinite;
+}
+.walk .walk-door[hidden] {
+  display: none;
+}
+.walk header,
+.walk-intro,
+.walk nav,
+.walk-controls,
+.walk-actions,
+.walk-intro > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.walk header,
+.walk-intro,
+.walk nav {
+  justify-content: space-between;
+}
+.walk header,
+.walk-bottom {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 24px var(--pad);
+  pointer-events: none;
+}
+.walk header a,
+.walk-bottom button {
+  pointer-events: auto;
+}
+.walk header > div {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  text-shadow: 0 1px 8px #000;
+}
+.walk header b {
+  font-size: 18px;
+}
+.walk small {
+  display: block;
+  color: #f4bc74;
+  font: 600 14px var(--condensed);
+  letter-spacing: 0.16em;
+}
+.walk .walk-back {
+  border: 0;
+  font: 400 23px var(--slab);
+  background: transparent;
+  padding: 0;
+}
+.walk-controls {
+  position: absolute;
+  right: var(--pad);
+  top: 90px;
+}
+.walk-controls button {
+  min-width: 44px;
+  padding: 0 12px;
+}
+.walk-bottom {
+  inset: auto 0 0;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+.walk-intro {
+  align-items: flex-end;
+  margin-bottom: 20px;
+}
+.walk-intro > div:first-child {
+  animation: walk-arrive 0.45s both;
+  text-shadow: 0 2px 18px #000;
+}
+.walk h1 {
+  font: 400 clamp(40px, 4.4vw, 69px)/1 var(--poster);
+  letter-spacing: 0;
+  text-transform: uppercase;
+  margin: 7px 0;
+  color: inherit;
+}
+.walk-intro p {
+  font-size: 14px;
+  margin: 0;
+  color: #fff5e4;
+}
+.walk-intro > span {
+  font-size: 13px;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 40px;
+  background: #0007;
+}
+.walk .walk-go {
+  background: #f1bf7f;
+  color: #1e140c;
+  font-weight: 800;
+  padding: 0 22px;
+  min-height: 49px;
+}
+.walk .walk-go:hover,
+.walk .walk-door:hover {
+  background: #ffdeaa;
+}
+.walk nav button {
+  flex: 1;
+  justify-content: start;
+  text-align: left;
+  font: 600 20px var(--condensed);
+  padding: 5px;
+  min-width: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+  border-color: #fff3;
+}
+.walk nav button[aria-current] {
+  border-color: #edb76e;
+  color: #ffd18b;
+  background: #3a2e22;
+}
+.walk nav img {
+  width: 30%;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.walk nav svg {
+  margin-left: auto;
+  margin-right: 9px;
+}
+@keyframes walk-arrive {
+  from {
+    opacity: 0.2;
+    transform: translateY(8px);
+  }
+}
+@keyframes porter-pulse {
+  from {
+    box-shadow: 0 0 0 1px #ffd498aa;
+  }
+  to {
+    box-shadow: 0 0 0 21px #ffd49800;
+  }
+}
+@media (max-width: 1020px) {
+  .walk-intro > span,
+  .walk nav svg {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .walk header {
+    padding-block: 13px;
+  }
+  .walk .walk-back {
+    font-size: 17px;
+  }
+  .walk header > div {
+    top: 69px;
+    left: var(--pad);
+    transform: none;
+    text-align: left;
+  }
+  .walk header b {
+    font-size: 16px;
+  }
+  .walk header small {
+    font-size: 12px;
+  }
+  .walk-controls {
+    top: 67px;
+    gap: 6px;
+  }
+  .walk .walk-menu,
+  .walk-controls button {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+  .walk nav {
+    gap: 5px;
+  }
+  .walk nav button {
+    flex-direction: column;
+    font-size: clamp(12px, 3.6vw, 17px);
+    letter-spacing: 0;
+    gap: 2px;
+    padding: 3px;
+  }
+  .walk nav img {
+    width: 100%;
+    height: 32px;
+  }
+  .walk-intro {
+    margin-bottom: 12px;
+    align-items: start;
+    flex-direction: column;
+  }
+  .walk-bottom {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .walk-intro p {
+    font-size: 12px;
+  }
+  .walk-intro h1 {
+    font-size: 35px;
+  }
+  .walk-intro small {
+    font-size: 12px;
+  }
+  .walk-actions {
+    width: 100%;
+  }
+  .walk .walk-go {
+    flex: 1;
+    min-height: 44px;
+  }
+  .walk::before {
+    background: linear-gradient(
+      #090705e0,
+      transparent 27%,
+      transparent 52%,
+      #060605f5 93%
+    );
+  }
+}
+@media (max-height: 600px) {
+  .walk header,
+  .walk-bottom {
+    padding-block: 8px;
+  }
+  .walk-controls {
+    top: 58px;
+  }
+  .walk header > div,
+  .walk-intro p,
+  .walk nav img,
+  .walk-intro > span {
+    display: none;
+  }
+  .walk-intro {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0 6px;
+  }
+  .walk-actions {
+    width: auto;
+  }
+  .walk nav button {
+    font-size: 15px;
+    justify-content: center;
+    min-height: 36px;
+    padding: 1px;
+  }
+  .walk h1 {
+    font-size: 30px;
+  }
+  .walk small {
+    font-size: 11px;
+  }
+}

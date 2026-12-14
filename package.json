@@ -12,16 +12,21 @@
     "format:check": "prettier --check src scripts docs README.md"
   },
   "dependencies": {
+    "@fontsource/alfa-slab-one": "5.3.1",
+    "@fontsource/anton": "5.3.1",
+    "@fontsource/barlow-condensed": "5.3.1",
     "@supabase/supabase-js": "^2.117.2",
     "lucide-react": "^1.48.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "react-router-dom": "^7.18.4"
+    "react-router-dom": "^7.18.4",
+    "three": "0.180.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "0.180.0",
     "@vitejs/plugin-react": "^6.1.1",
     "prettier": "^3.9.9",
     "typescript": "^7.0.2",

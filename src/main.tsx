@@ -34,6 +34,11 @@ import {
 } from "./Staff";
 import "./styles.css";
 import "./porter-brand.css";
+import "@fontsource/anton/latin-400.css";
+import "@fontsource/barlow-condensed/latin-600.css";
+import "@fontsource/alfa-slab-one/latin-400.css";
+import "./brew.css";
+import { Tour } from "./tour/Tour";
 class ErrorBoundary extends Component<
   { children: ReactNode },
   { error: boolean }
@@ -76,6 +81,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             Ir al contenido
           </a>
           <Routes>
+            <Route path="/recorrido" element={<Tour />} />
             <Route
               element={
                 <PublicShell>

@@ -1,0 +1,315 @@
+:root {
+  --poster: "Anton", Impact, sans-serif;
+  --slab: "Alfa Slab One", Georgia, serif;
+  --condensed: "Barlow Condensed", Arial, sans-serif;
+}
+.porter-public .brand .brand-symbol {
+  display: none;
+}
+.porter-public .brand > span:last-child {
+  font: 400 30px/1 var(--slab);
+  letter-spacing: 0;
+  color: #f6ecd8;
+}
+.porter-public .brand small {
+  font: 600 12px/1 var(--condensed);
+  text-align: center;
+  letter-spacing: 0.47em;
+  margin: 4px 0 0 0.47em;
+}
+.porter-public .public-header {
+  background: #0a0b09;
+  height: 82px;
+}
+.porter-public .public-header nav {
+  font: 600 17px var(--condensed);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.porter-public .public-header .header-cta {
+  border-radius: 4px;
+  color: #f6cf95;
+  border-color: #9d7545;
+}
+.brew-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #0a0807;
+  border-bottom: 1px solid #b6925d44;
+}
+.brew-hero-photo,
+.brew-hero::before {
+  position: absolute;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-position: 64% 48%;
+  object-fit: cover;
+}
+.brew-hero-photo {
+  transform: scale(1.025) translateX(var(--drift, 0px));
+  transition: transform 0.72s ease-out;
+  animation: brew-arrive 1.4s ease-out;
+}
+.brew-hero::before {
+  content: "";
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #070706c4, transparent 63%),
+    linear-gradient(0deg, #070706ce, transparent 24%);
+}
+.brew-hero .container {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  min-height: clamp(575px, calc(100svh - 82px), 870px);
+  padding: 50px 0 94px;
+}
+.brew-label,
+.brew-down,
+.brew-buttons a,
+.brew-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.brew-label {
+  color: #edae62;
+  font: 600 16px/1.2 var(--condensed);
+  letter-spacing: 0.19em;
+}
+.brew-label > span {
+  height: 2px;
+  width: 40px;
+  background: currentColor;
+}
+.porter-public .brew-hero h1,
+.porter-public .taste-stage h1 {
+  font: 400 clamp(86px, min(9.6vw, 16.4vh), 155px)/1.035 var(--poster);
+  letter-spacing: -0.018em;
+  text-transform: uppercase;
+  color: #fff1d7;
+  margin: 23px 0 17px;
+}
+.brew-hero h1 span {
+  display: block;
+  animation: brew-print 0.75s cubic-bezier(0.21, 0.73, 0.21, 1.04) both;
+}
+.brew-hero h1 span + span {
+  animation-delay: 0.11s;
+}
+.brew-hero h1 i,
+.taste-stage i {
+  color: #e29042;
+  font-style: normal;
+}
+.brew-hero p {
+  font-size: clamp(16px, 1.35vw, 22px);
+  color: #eee5d6;
+  line-height: 1.52;
+  margin: 0 0 28px;
+  animation: brew-print 0.72s 0.22s both;
+}
+.brew-buttons {
+  animation: brew-print 0.72s 0.34s both;
+}
+.brew-buttons a {
+  padding: 16px 24px;
+  border: 1px solid #f5e8cd96;
+  background: #0e0e0c72;
+  font-size: 16px;
+  min-height: 58px;
+  font-weight: 700;
+  gap: 10px;
+  border-radius: 5px;
+  color: #fff3de;
+  transition:
+    transform 0.25s,
+    background 0.25s;
+}
+.brew-buttons a:first-child {
+  background: #246443;
+  border-color: #478464;
+}
+.brew-buttons b {
+  border: 1px solid #ffffff80;
+  font-size: 11px;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+.brew-buttons a:hover {
+  transform: translateY(-4px);
+  background: #945f35;
+}
+.brew-buttons a:first-child:hover {
+  background: #307e54;
+}
+.brew-buttons a:hover svg {
+  animation: brew-spin 0.75s ease-out;
+}
+.brew-down {
+  position: absolute;
+  bottom: 31px;
+  left: 0;
+  font: 600 15px var(--condensed);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: #fff0d7;
+}
+.brew-down svg,
+.brew-down span {
+  color: #e7a765;
+}
+.porter-public .experience-card.food-card,
+.porter-public .experience-card.beer-card {
+  background-size: cover;
+  background-position: center;
+  color: #fff3dd;
+  isolation: isolate;
+}
+.porter-public .experience-card.food-card {
+  background-image:
+    linear-gradient(#100e0b4d, #0b0907e8), url(/assets/brew/picar-6.webp);
+}
+.porter-public .experience-card.beer-card {
+  background-image:
+    linear-gradient(#100e0b4d, #0b0907e8), url(/assets/brew/bar-10.webp);
+}
+.porter-public .experience-card h3,
+.porter-public .experience-card p {
+  color: inherit;
+}
+.porter-public .product-card {
+  transition: transform 0.35s;
+  animation: brew-print 0.42s ease-out both;
+}
+.porter-public .product-card .product-photo {
+  transition: filter 0.3s;
+}
+.porter-public .product-card:hover .product-photo {
+  filter: saturate(1.25) brightness(1.12);
+}
+.add-button span:not(:empty) {
+  animation: brew-pop 0.36s;
+}
+.add-button span:empty {
+  display: none;
+}
+@keyframes brew-print {
+  from {
+    opacity: 0;
+    transform: translateY(24px) rotate(-1deg);
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(-10%);
+  }
+}
+@keyframes brew-arrive {
+  from {
+    opacity: 0.3;
+    transform: scale(1.1);
+  }
+}
+@keyframes brew-spin {
+  50% {
+    transform: rotateY(180deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+@keyframes brew-pop {
+  50% {
+    transform: scale(1.32) rotate(-9deg);
+  }
+}
+@media (max-width: 950px) {
+  .porter-public .public-header nav {
+    gap: 16px;
+    font-size: 15px;
+  }
+  .porter-public .brand > span:last-child {
+    font-size: 25px;
+  }
+  .porter-public .brand small {
+    font-size: 10px;
+  }
+  .brew-hero-photo {
+    object-position: 62% center;
+  }
+}
+@media (max-width: 720px) {
+  .porter-public .public-header {
+    height: 69px;
+  }
+  .brew-hero .container {
+    min-height: clamp(620px, calc(100svh - 69px), 840px);
+    padding: 44px 0 79px;
+    justify-content: flex-end;
+  }
+  .brew-hero-photo {
+    height: 74%;
+    object-position: 77% 52%;
+  }
+  .brew-hero::before {
+    background:
+      linear-gradient(0deg, #090806 26%, #090806bc 45%, transparent 74%),
+      linear-gradient(90deg, #06050288, transparent 72%);
+  }
+  .brew-label {
+    font-size: 13px;
+    gap: 10px;
+    letter-spacing: 0.13em;
+  }
+  .brew-label > span {
+    width: 24px;
+  }
+  .porter-public .brew-hero h1 {
+    font-size: clamp(60px, 17.7vw, 93px);
+    margin: 12px 0;
+  }
+  .brew-hero p {
+    font-size: 15px;
+    margin-bottom: 23px;
+  }
+  .brew-buttons {
+    width: 100%;
+    gap: 8px;
+  }
+  .brew-buttons a {
+    justify-content: center;
+    flex: auto;
+    min-height: 52px;
+    padding: 12px 6px;
+    font-size: 14px;
+    gap: 6px;
+  }
+  .brew-buttons svg {
+    width: 18px;
+  }
+  .brew-down {
+    font-size: 13px;
+    gap: 10px;
+    bottom: 26px;
+  }
+}
+@media (max-width: 365px) {
+  .brew-buttons a {
+    font-size: 13px;
+  }
+  .brew-buttons svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brew-hero-photo {
+    transform: none;
+  }
+}

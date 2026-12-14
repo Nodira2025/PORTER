@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowUpRight,
+  Box,
   ArrowRight,
   Beer,
   MapPin,
@@ -38,6 +39,8 @@ import {
 import { catalogFor, cartTotal, money, dateTime } from "./domain";
 import type { Branch, CartLine, Order } from "./types";
 import { ReferenceMenu } from "./ReferenceMenu";
+import { demoImage, normalized } from "./brew-images";
+import { Tasting } from "./Tasting";
 import {
   DEMO_EMAIL,
   DEMO_PASSWORD,
@@ -81,7 +84,8 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           <Brand />
           <nav className={open ? "open" : ""}>
             <Link to={path("/carta")}>La carta</Link>
-            <Link to={path("/#sucursales")}>Dónde encontrarnos</Link>
+            <Link to={path("/recorrido")}>Recorrido 3D</Link>
+            <Link to={path("/#sucursales")}>Sucursales</Link>
             <Link to={path("/club")}>
               Club Porter <span className="tiny-star">✦</span>
             </Link>
@@ -159,66 +163,51 @@ export function Home() {
   }, [loc.hash]);
   return (
     <>
-      <section className="hero">
-        <div className="container hero-grid">
-          <div className="hero-copy">
-            <div className="eyebrow light">
-              <span className="line" /> CERVEZA ARTESANAL. BUENA COMPAÑÍA.
-            </div>
-            <h1>
-              El clásico
-              <br />
-              al que siempre
-              <br />
-              <em>volvés.</em>
-            </h1>
-            <p>
-              Una buena birra. Algo rico para compartir.
-              <br />Y esa mesa donde la noche se hace larga.
-            </p>
-            <div className="hero-actions">
-              <Link className="button lime" to={path("/carta")}>
-                Descubrí nuestra carta <ArrowUpRight size={20} />
-              </Link>
-              <a className="text-link" href="#sucursales">
-                Elegí tu Porter <ArrowRight size={18} />
-              </a>
-            </div>
-            <div className="hero-foot">
-              <span>01 / BARRIO NORTE</span>
-              <span>02 / YERBA BUENA</span>
-            </div>
+      <section
+        className="brew-hero"
+        onPointerMove={(e) => {
+          if (e.pointerType !== "mouse") return;
+          const bounds = e.currentTarget.getBoundingClientRect();
+          e.currentTarget.style.setProperty(
+            "--drift",
+            ((e.clientX - bounds.left) / bounds.width - 0.5) * -20 + "px",
+          );
+        }}
+      >
+        <img
+          className="brew-hero-photo"
+          alt="Ilustración de una pinta Porter junto a una hamburguesa con papas"
+          src="/assets/brew/porter.webp"
+          fetchPriority="high"
+        />
+        <div className="container">
+          <div className="brew-label">
+            <span /> BREW HOUSE · TUCUMÁN · DESDE 2016
           </div>
-          <div className="hero-visual">
-            <img
-              className="hero-photo"
-              src="/assets/porter-live.jpg"
-              alt="Música en vivo en Porter Brew House Barrio Norte"
-            />
-            <div className="photo-grain" />
-            <div className="anniversary-seal">
-              <img
-                src="/assets/anniversary-logo.jpg"
-                alt="Porter Brew House, 10 años"
-              />
-            </div>
-            <div className="photo-label">
-              <span>ASÍ SE VIVE PORTER</span>
-              <strong>Hay noches que se quedan.</strong>
-              <a
-                href="https://www.instagram.com/porter.brew.house/p/DaY-Zs-kflR/"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Ver la publicación de Porter"
-              >
-                <ArrowUpRight />
-              </a>
-            </div>
+          <h1>
+            <span>Tu clásico</span>
+            <span>
+              favorito<i>.</i>
+            </span>
+          </h1>
+          <p>
+            Birra artesanal, cocina y música en vivo.
+            <br />
+            La noche empieza en Porter.
+          </p>
+          <div className="brew-buttons">
+            <Link to={path("/recorrido")}>
+              <Box size={21} />
+              Entrar a Porter <b>3D</b>
+            </Link>
+            <Link to={path("/carta")}>
+              Ver la carta <ArrowUpRight size={20} />
+            </Link>
           </div>
-        </div>
-        <div className="hero-bottom">
-          TU CLÁSICO FAVORITO <span>✦</span> DESDE 2016 <span>✦</span> HECHO
-          PARA COMPARTIR <span>✦</span> PORTER BREW HOUSE <span>✦</span>
+          <a className="brew-down" href="#sucursales">
+            <MapPin size={16} /> Barrio Norte <span>✦</span> Yerba Buena{" "}
+            <ChevronDown size={15} />
+          </a>
         </div>
       </section>
       <section className="container intro-section" id="historia">
@@ -260,7 +249,10 @@ export function Home() {
           </Link>
         </div>
         <div className="experience-grid">
-          <article className="experience-card beer-card">
+          <Link
+            to={path("/recorrido?zona=Barra")}
+            className="experience-card beer-card"
+          >
             <span className="card-number">01</span>
             <Beer size={78} strokeWidth={1} />
             <div>
@@ -274,8 +266,11 @@ export function Home() {
             <span className="round-arrow">
               <ArrowUpRight />
             </span>
-          </article>
-          <article className="experience-card food-card">
+          </Link>
+          <Link
+            className="experience-card food-card"
+            to={path("/carta?categoria=Para%20compartir")}
+          >
             <span className="card-number">02</span>
             <Utensils size={78} strokeWidth={1} />
             <div>
@@ -289,8 +284,11 @@ export function Home() {
             <span className="round-arrow">
               <ArrowUpRight />
             </span>
-          </article>
-          <article className="experience-card night-card">
+          </Link>
+          <Link
+            className="experience-card night-card"
+            to={path("/recorrido?zona=Patio")}
+          >
             <img
               src="/assets/porter-night.jpg"
               alt="Encuentros en el aniversario de Porter"
@@ -299,7 +297,7 @@ export function Home() {
               <span className="eyebrow light">03 / EL AMBIENTE</span>
               <h3>Tu gente. Tu lugar.</h3>
             </div>
-          </article>
+          </Link>
         </div>
       </section>
       <Branches />
@@ -603,31 +601,35 @@ export function MenuPage({ staffService }: { staffService?: string }) {
   if (
     !demo &&
     !staffService &&
-    !loading &&
+    (!loading || !guest) &&
     !data.products.some((p) => p.active)
   )
     return (
       <ReferenceMenu standalone existingIds={data.products.map((p) => p.id)} />
     );
+  const interactive =
+    !staffService && !error && !loading && products.length > 0;
   return (
     <section className={staffService ? "" : "container menu-page"}>
-      <div className="menu-heading">
-        <div>
-          <span className="eyebrow">SIEMPRE HAY ALGO PARA COMPARTIR</span>
-          <h1>{staffService ? "Tomar un pedido" : "La carta de Porter."}</h1>
-          <p>
-            {guest && !staffService ? (
-              <>
-                <span className="connected-dot" /> {guest.label} ·{" "}
-                {data.branches.find((b) => b.id === guest.branch_id)?.name}
-              </>
-            ) : (
-              "Elegí tu sucursal y encontrá tu próximo favorito."
-            )}
-          </p>
+      {!interactive && (
+        <div className="menu-heading">
+          <div>
+            <span className="eyebrow">SIEMPRE HAY ALGO PARA COMPARTIR</span>
+            <h1>{staffService ? "Tomar un pedido" : "La carta de Porter."}</h1>
+            <p>
+              {guest && !staffService ? (
+                <>
+                  <span className="connected-dot" /> {guest.label} ·{" "}
+                  {data.branches.find((b) => b.id === guest.branch_id)?.name}
+                </>
+              ) : (
+                "Elegí tu sucursal y encontrá tu próximo favorito."
+              )}
+            </p>
+          </div>
+          <BranchSelect disabled={!!guest || !!staffService} />
         </div>
-        <BranchSelect disabled={!!guest || !!staffService} />
-      </div>
+      )}
       {demo && (
         <div className="info-banner">
           <Beer size={20} />
@@ -642,100 +644,136 @@ export function MenuPage({ staffService }: { staffService?: string }) {
           )}
         </div>
       )}
-      <div className="menu-toolbar">
-        <div className="category-tabs">
-          {["Todo", ...new Set(products.map((p) => p.category))].map((c) => (
-            <button
-              key={c}
-              className={category === c ? "selected" : ""}
-              onClick={() => setCategory(c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-        <input
-          className="search-input"
-          aria-label="Buscar en la carta"
-          placeholder="Buscar algo rico…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+      {interactive ? (
+        <Tasting
+          items={products}
+          order={{
+            demo,
+            bar: (
+              <>
+                {guest && (
+                  <p>
+                    <span className="connected-dot" />
+                    {guest.label} ·{" "}
+                    {data.branches.find((b) => b.id === guest.branch_id)?.name}
+                  </p>
+                )}
+                <BranchSelect disabled={!!guest} />
+              </>
+            ),
+            add: (id) => change(id, 1),
+            quantity: (id) =>
+              cart.find((l) => l.product_id === id)?.quantity || 0,
+          }}
         />
-      </div>
-      {error ? (
-        <Empty title="No pudimos actualizar la carta">
-          <p>Revisá tu conexión antes de enviar un pedido.</p>
-          <Button className="green" onClick={refresh}>
-            Reintentar
-          </Button>
-        </Empty>
-      ) : loading ? (
-        <Empty title="Buscando la carta…" />
-      ) : products.length === 0 ? (
-        <Empty title="Estamos preparando la carta digital">
-          <p>
-            Consultá el menú y los precios vigentes con el personal de Porter.
-          </p>
-          <a
-            className="button green"
-            href="https://www.instagram.com/porter.brew.house/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Ver Instagram <ArrowUpRight size={17} />
-          </a>
-          <Link className="text-link" to="/carta?demo=1">
-            Explorar una carta de demostración
-          </Link>
-        </Empty>
       ) : (
-        <div className="product-grid">
-          {products
-            .filter(
-              (p) =>
-                (category === "Todo" || p.category === category) &&
-                `${p.name} ${p.description}`
-                  .toLowerCase()
-                  .includes(search.toLowerCase()),
-            )
-            .map((p) => (
-              <article
-                className={`product-card ${!p.available ? "unavailable" : ""}`}
-                key={p.id}
+        <>
+          <div className="menu-toolbar">
+            <div className="category-tabs">
+              {["Todo", ...new Set(products.map((p) => p.category))].map(
+                (c) => (
+                  <button
+                    key={c}
+                    className={category === c ? "selected" : ""}
+                    onClick={() => setCategory(c)}
+                  >
+                    {c}
+                  </button>
+                ),
+              )}
+            </div>
+            <input
+              className="search-input"
+              aria-label="Buscar en la carta"
+              placeholder="Buscar algo rico…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          {error ? (
+            <Empty title="No pudimos actualizar la carta">
+              <p>Revisá tu conexión antes de enviar un pedido.</p>
+              <Button className="green" onClick={refresh}>
+                Reintentar
+              </Button>
+            </Empty>
+          ) : loading ? (
+            <Empty title="Buscando la carta…" />
+          ) : products.length === 0 ? (
+            <Empty title="Estamos preparando la carta digital">
+              <p>
+                Consultá el menú y los precios vigentes con el personal de
+                Porter.
+              </p>
+              <a
+                className="button green"
+                href="https://www.instagram.com/porter.brew.house/"
+                target="_blank"
+                rel="noreferrer"
               >
-                <Photo
-                  className="product-photo"
-                  src={p.image_url}
-                  alt={p.name}
-                />
-                <div className="product-body">
-                  <div className="product-category">
-                    {p.category}
-                    {!p.available && <span>Agotado</span>}
-                  </div>
-                  <h3>{p.name}</h3>
-                  <p>{p.description}</p>
-                  <div className="product-tags">
-                    {p.tags.map((t) => (
-                      <span key={t}>{t}</span>
-                    ))}
-                  </div>
-                  <div className="product-bottom">
-                    <strong>{money(p.price)}</strong>
-                    <button
-                      className="add-button"
-                      disabled={!p.available}
-                      aria-label={`Agregar ${p.name}`}
-                      onClick={() => change(p.id, 1)}
-                    >
-                      <Plus size={20} />
-                      {cart.find((l) => l.product_id === p.id)?.quantity || ""}
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))}
-        </div>
+                Ver Instagram <ArrowUpRight size={17} />
+              </a>
+              <Link className="text-link" to="/carta?demo=1">
+                Explorar una carta de demostración
+              </Link>
+            </Empty>
+          ) : (
+            <div className="product-grid">
+              {products
+                .filter(
+                  (p) =>
+                    (category === "Todo" || p.category === category) &&
+                    normalized(`${p.name} ${p.description}`).includes(
+                      normalized(search),
+                    ),
+                )
+                .map((p) => (
+                  <article
+                    className={`product-card ${!p.available ? "unavailable" : ""}`}
+                    key={p.id}
+                  >
+                    <Photo
+                      className="product-photo"
+                      src={p.image_url || (demo ? demoImage(p.id) : null)}
+                      alt={p.name}
+                    />
+                    <div className="product-body">
+                      <div className="product-category">
+                        {p.category}
+                        {!p.available && <span>Agotado</span>}
+                      </div>
+                      <h3>{p.name}</h3>
+                      <p>{p.description}</p>
+                      <div className="product-tags">
+                        {p.tags.map((t) => (
+                          <span key={t}>{t}</span>
+                        ))}
+                      </div>
+                      <div className="product-bottom">
+                        <strong>{money(p.price)}</strong>
+                        <button
+                          className="add-button"
+                          disabled={!p.available}
+                          aria-label={`Agregar ${p.name}`}
+                          onClick={() => change(p.id, 1)}
+                        >
+                          <Plus size={20} />
+                          <span
+                            key={
+                              cart.find((l) => l.product_id === p.id)?.quantity
+                            }
+                          >
+                            {cart.find((l) => l.product_id === p.id)
+                              ?.quantity || ""}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+            </div>
+          )}
+        </>
       )}
       {!demo && !staffService && !loading && (
         <ReferenceMenu existingIds={data.products.map((p) => p.id)} />
