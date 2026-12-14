@@ -32,6 +32,7 @@ export function houseFinish(
   env: T.Texture,
   display: T.Texture,
   front: T.Texture,
+  lightMap: T.Texture,
 ) {
   const vertexShader = `
  varying vec2 st;
@@ -48,9 +49,9 @@ export function houseFinish(
    world=(transform*vec4(position,1.)).xyz;
    mat3 axes=mat3(transform);
    normalW=normalize(axes*(normal/vec3(dot(axes[0],axes[0]),dot(axes[1],axes[1]),dot(axes[2],axes[2]))));
-   vec3 amber=vec3(1.,.61,.31);
-   vec3 gold=vec3(1.,.82,.51);
-   incident=vec3(.10,.073,.052)+max(normalW.y,0.)*.085;
+   vec3 amber=vec3(1.,.72,.48);
+   vec3 gold=vec3(1.,.87,.63);
+   incident=vec3(.085,.083,.085)+max(normalW.y,0.)*.061;
    if(world.z>-.9){
     incident+=vec3(.22,.31,.48)*(.72+.28*normalW.y);
     incident+=lamp(vec3(-2.,5.35,1.6),amber,5.);
@@ -59,10 +60,12 @@ export function houseFinish(
    if(world.z<.6&&world.z>-16.5){
     float aisle=clamp(round((-world.z-4.05)/2.45),0.,4.);
     float z=-4.05-2.45*aisle;
-    incident+=lamp(vec3(4.54,2.42,z),amber,2.85);
-    incident+=lamp(vec3(2.08,3.48,z),gold,2.50);
-    incident+=lamp(vec3(-1.4,2.19,clamp(world.z,-9.4,-5.6)),vec3(1.,.84,.49),2.0);
-    incident+=lamp(vec3(-.48,3.35,clamp(world.z,-10.7,-4.17)),amber,1.42);
+    incident+=lamp(vec3(4.33,2.42,z),amber,3.4);
+    incident+=lamp(vec3(2.08,3.48,z),gold,1.88);
+    incident+=lamp(vec3(-1.4,2.19,clamp(world.z,-9.4,-5.6)),vec3(1.,.87,.62),1.37);
+    incident+=lamp(vec3(-.48,3.35,clamp(world.z,-10.7,-4.17)),amber,1.21);
+    incident+=lamp(vec3(-5.51,2.5,clamp(world.z,-9.91,-1.4)),gold,1.32);
+    incident+=lamp(vec3(-.48,.61,clamp(world.z,-10.,-4.85)),gold,.38);
     incident+=lamp(vec3(-3.46,3.46,-13.43),vec3(1.,.56,.32),5.);
     incident+=lamp(vec3(-2.8,3.1,-2.),amber,3.4);
     incident+=lamp(vec3(3.91,2.77,-1.25),gold,2.3);
@@ -82,7 +85,7 @@ export function houseFinish(
    gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
  }`;
   const fragmentShader = `
- uniform sampler2D diffuseMap,environment,shelfMap,frontMap;
+ uniform sampler2D diffuseMap,environment,shelfMap,frontMap,lightMap;
  uniform vec3 tint;
  uniform vec2 tile;
  uniform float reflectivity,blur;
@@ -107,7 +110,22 @@ export function houseFinish(
     base*=grain;
   #endif
   vec3 result=incident*base;
+  #ifdef GROUND
+    vec3 light=texture2D(lightMap,vec2((world.x+6.5)/12.,-world.z/25.25)).rgb;
+    result=light*base*1.26;
+    float wear=texture2D(diffuseMap,world.xz*.151).g;
+    result*=.88+.72*wear;
+  #endif
   #ifdef POLISHED
+    #ifdef MAPPED
+      // A small slope along the grain breaks the otherwise perfectly flat
+      // specular highlight, especially on the long varnished counter.
+      vec3 tx=dFdx(world),ty=dFdy(world);
+      vec3 gx=cross(ty,N),gy=cross(N,tx);
+      float det=dot(tx,gx);
+      vec3 offset=sign(det)*(dFdx(grain.r)*gx+dFdy(grain.r)*gy);
+      N=normalize(N-.0024*offset/max(abs(det),.0000002));
+    #endif
     vec3 ray=reflect(-eye,N);
     float fresnel=pow(max(0.,1.-abs(dot(N,eye))),3.);
     float shine=reflectivity*(.42+.84*fresnel);
@@ -115,13 +133,13 @@ export function houseFinish(
       shine=reflectivity;
     #endif
     #ifdef MAPPED
-      ray.xz+=(grain.rg-.25)*.065;
-      shine*=.76+min(.7,grain.g);
+      ray.xz+=(grain.rg-.25)*.056;
+      shine*=.60+min(.88,grain.g*2.5);
     #endif
     vec2 sampleAt=vec2(atan(ray.z,ray.x)*.15915494+.5,asin(clamp(ray.y,-1.,1.))*.31830989+.5);
     vec3 reflected=textureLod(environment,sampleAt,blur).rgb;
     #ifdef METALLIC
-      result=result*.17+shine*reflected*tint*2.9;
+      result=result*.23+shine*reflected*tint*2.34;
       result+=pow(max(0.,dot(ray,normalize(vec3(-.21,.68,.61)))),36.)*tint*1.5;
       result+=pow(max(0.,dot(ray,normalize(vec3(1.,.3,.12)))),48.)*tint*1.2;
     #else
@@ -130,6 +148,14 @@ export function houseFinish(
       }else if(world.z>-16.&&N.y>.8){
        reflected+=planar(ray,vec3(-2.31,2.17,-7.52),vec3(1.,0.,0.),vec3(0.,0.,-1.),vec2(4.2,2.1),shelfMap,blur)*1.45;
       }
+      #ifdef GROUND
+        vec3 bounce=world+ray*(3.48/max(.03,ray.y));
+        float lampZ=-.87-clamp(round((-bounce.z-.87)/2.45),0.,6.)*2.45;
+        vec2 dist=(bounce.xz-vec2(1.98,lampZ))*vec2(1.7,.57);
+        reflected*=.66;
+        reflected+=vec3(.83,.57,.35)*exp(-dot(dist,dist)*1.65);
+        shine*=smoothstep(.025,.53,light.r)*(.55+wear*1.8);
+      #endif
       result+=shine*reflected;
     #endif
   #endif
@@ -142,12 +168,14 @@ export function houseFinish(
     reflectivity = 0,
     blur = 3,
     metal = false,
+    ground = false,
   ) {
     return new T.ShaderMaterial({
       defines: {
         ...(map ? { MAPPED: 1 } : {}),
         ...(reflectivity ? { POLISHED: 1 } : {}),
         ...(metal ? { METALLIC: 1 } : {}),
+        ...(ground ? { GROUND: 1 } : {}),
       },
       uniforms: {
         tint: { value: new T.Color(tint) },
@@ -156,6 +184,7 @@ export function houseFinish(
         environment: { value: env },
         shelfMap: { value: display },
         frontMap: { value: front },
+        lightMap: { value: lightMap },
         reflectivity: { value: reflectivity },
         blur: { value: blur },
       },

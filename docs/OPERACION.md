@@ -13,11 +13,20 @@ En **Carta y recetas** aparecen los 72 productos transcritos de Instagram, con p
 
 ## Visita de Barrio Norte y carta interactiva
 
-En `/recorrido` se puede entrar por la puerta de Muñecas 749, girar arrastrando la vista y avanzar por salón, barra, escenario y patio. Las flechas laterales giran y las verticales cambian de sector. Cada parada tiene un acceso a la carta. El modelo se descarga al entrar al recorrido. Si el dispositivo carece de WebGL 2 se muestra la galería. La opción de movimiento reducido del dispositivo elimina los desplazamientos de cámara.
+En [el recorrido de Muñecas 749](https://porter-brew-house-tucuman.netlify.app/recorrido) se puede seguir la visita guiada o caminar desde cualquier punto. Para probar directamente el interior, abrir [el salón](https://porter-brew-house-tucuman.netlify.app/recorrido?zona=Sal%C3%B3n).
+
+- Tocá **Caminar** o usá el teclado. Desde el frente, **Entrar a Porter** te lleva por la puerta y te deja seguir caminando. Podés interrumpir ese movimiento en cualquier momento.
+- En la computadora, **W** y **S** avanzan y retroceden, **A** y **D** dan pasos laterales. Las flechas verticales avanzan y retroceden, las laterales giran. Arrastrá sobre la escena para mirar alrededor.
+- En el celular, mové el círculo con un dedo y arrastrá la escena con otro para mirar mientras caminás. El nombre del sector y el acceso a la carta cambian con la posición.
+- Usá **Visita guiada** o **Escape** para volver al punto de referencia del sector actual. **Inicio** vuelve al frente. En la galería, las flechas pasan de una vista a la siguiente.
+
+El modelo se descarga al abrir el recorrido. Si el dispositivo carece de WebGL 2 se muestra la galería. La opción de movimiento reducido evita los trayectos automáticos y el balanceo al caminar.
 
 El recorrido interpreta las [fotos y la vista de calle de Google](https://share.google/hvAHLRedv7SnMjcSD) y las [publicaciones de Porter](https://www.instagram.com/porter.brew.house/). Las proporciones, la distribución, el mural y el equipamiento son aproximados. La iluminación nocturna y la ambientación del patio son propuestas visuales. Las imágenes de portada, las ilustraciones de la carta, las texturas y cuatro vistas de la galería se generaron con IA para esta presentación. La foto de la banda en la galería y en las pantallas del salón procede de [la publicación del local](https://www.instagram.com/porter.brew.house/p/DaY-Zs-kflR/). Antes de presentar las vistas como registro del local, validar el modelo con planos o fotos actualizadas y reemplazar las ilustraciones por material autorizado.
 
 La geometría del frente utiliza recortes de `public/assets/brew/fachada.webp` de 1774 × 887 píxeles. Si se cambia esa imagen, ajustar también los recortes y el hueco de la puerta en `src/tour/model.ts`. Verificar que la cámara atraviese el paso despejado en ambos sentidos y que la perspectiva vertical conserve el cartel y el acceso. El giro de las puertas y el desplazamiento se definen en `src/tour/stops.ts`. Si falla una textura durante la carga, se conserva la navegación por la galería.
+
+El ventanal, las persianas, el reverso del frente y de la barra son interpretaciones de las zonas que quedaban fuera de cuadro. La caminata cubre los espacios de público del modelo. Si se modifica el mobiliario, actualizar los límites en `src/tour/walking.ts` y regenerar la luz y las sombras del suelo con `node scripts/bake-floor.mjs` (Node 24 y `sharp`, que se puede instalar con `npm.cmd install --prefix .local/encoder sharp`). Incluir el archivo resultante `public/assets/brew/iluminacion.webp` en la compilación y correr `npm.cmd test`.
 
 La carta de referencia en `/carta` conserva las láminas originales y separa los productos sin precio del catálogo comercial. La persona puede guardar favoritos en el navegador, buscar por ingrediente, deslizar entre fichas y descubrir una combinación de cocina y barra. Las combinaciones son propuestas de la interfaz. No implican descuentos. Para ensayar el carrito con precios de ejemplo, usar `/carta?demo=1`. La carta comercial lee los precios, fotos y disponibilidad del catálogo de la sucursal.
 

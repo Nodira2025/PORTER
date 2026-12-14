@@ -10,6 +10,11 @@ import {
   Focus,
   Images,
   Move,
+  Footprints,
+  Compass,
+  MapPin,
+  ChevronUp,
+  ChevronDown,
   Utensils,
   Martini,
 } from "lucide-react";
@@ -30,7 +35,10 @@ export function Tour() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const i = stops.findIndex((s) => s.name === params.get("zona"));
-  const current = Math.max(0, i);
+  const selected = Math.max(0, i);
+  const [sector, setSector] = useState<number | null>(null);
+  const current = sector ?? selected;
+  const free = sector !== null;
   const [mode, setMode] = useState<"loading" | "ready" | "unsupported">(
     "loading",
   );
@@ -60,8 +68,8 @@ export function Tour() {
   }
   function change(index: number) {
     const n = Math.min(stops.length - 1, Math.max(0, index));
-    if (n === current) {
-      controller.current?.move(n);
+    if (n === selected) {
+      controller.current?.move(n, pictures);
       return;
     }
     setParams(
@@ -73,13 +81,17 @@ export function Tour() {
     );
   }
   useEffect(() => {
-    target.current = current;
-    controller.current?.move(current, pictures);
-  }, [current, pictures]);
+    target.current = selected;
+    controller.current?.move(selected, pictures);
+  }, [selected]);
+  useEffect(() => {
+    controller.current?.enable(!showPhoto);
+  }, [showPhoto]);
   useEffect(() => {
     let alive = true;
     const failed = () => {
       if (!alive) return;
+      setSector(null);
       setMode("unsupported");
       controller.current?.dispose();
       controller.current = null;
@@ -93,6 +105,7 @@ export function Tour() {
             initial.current,
             () => setMode("ready"),
             failed,
+            setSector,
           );
           controller.current.move(target.current);
         }
@@ -107,6 +120,13 @@ export function Tour() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Escape" && (pictures || free)) {
+        if (pictures) setPictures(false);
+        else change(current);
+        e.preventDefault();
+        return;
+      }
+      if (!showPhoto && e.key !== "Home") return;
       switch (e.key) {
         case "ArrowUp":
         case "w":
@@ -118,13 +138,11 @@ export function Tour() {
           break;
         case "ArrowLeft":
         case "a":
-          if (showPhoto) change(current - 1);
-          else controller.current?.look(0.14, 0);
+          change(current - 1);
           break;
         case "ArrowRight":
         case "d":
-          if (showPhoto) change(current + 1);
-          else controller.current?.look(-0.14, 0);
+          change(current + 1);
           break;
         case "Home":
           change(0);
@@ -138,10 +156,10 @@ export function Tour() {
     return () => window.removeEventListener("keydown", onKey);
   });
   return (
-    <main className="walk" id="main">
+    <main className={"walk" + (free && !showPhoto ? " walking" : "")} id="main">
       <div className={"walk-world" + (showPhoto ? " is-still" : "")}>
         <canvas
-          aria-label="Recorrido 3D por Porter. Arrastrá para mirar. Usá las flechas arriba y abajo para cambiar de sector y las laterales para girar."
+          aria-label="Recorrido 3D por Porter. Arrastrá para mirar. Caminá con W A S D o las flechas, usá las laterales para girar. Escape vuelve al recorrido guiado."
           ref={screen}
         />
         <button
@@ -201,6 +219,25 @@ export function Tour() {
           <>
             {!pictures && (
               <button
+                className="walk-toggle"
+                onClick={() =>
+                  free ? change(current) : controller.current?.explore()
+                }
+                aria-pressed={free}
+              >
+                {free ? (
+                  <>
+                    <Compass size={17} /> Visita guiada
+                  </>
+                ) : (
+                  <>
+                    <Footprints size={17} /> Caminar
+                  </>
+                )}
+              </button>
+            )}
+            {!pictures && !free && (
+              <button
                 onClick={() => change(current)}
                 aria-label="Centrar la vista"
                 title="Centrar la vista"
@@ -222,67 +259,156 @@ export function Tour() {
           </>
         )}
       </div>
-      <section className="walk-bottom">
-        <div className="walk-intro">
-          <div aria-live="polite" key={current}>
-            <small>
-              {mode === "loading"
-                ? "PREPARANDO 3D…"
-                : showPhoto
-                  ? current === 3
-                    ? "FOTO DE PORTER"
-                    : "VISTA ILUSTRATIVA"
-                  : "RECREACIÓN 3D"}{" "}
-              · 0{current + 1} / 05
-            </small>
-            <h1>{stop.name}</h1>
-            <p>{stop.text}</p>
+      {free && !showPhoto ? (
+        <div className="walk-roam">
+          <WalkingPad stick={(x, y) => controller.current?.stick(x, y)} />
+          <div className="walk-wayfinding">
+            <div aria-live="polite">
+              <MapPin size={17} />
+              <strong>{stop.name}</strong>
+            </div>
+            <p>
+              <span>W A S D o flechas para caminar</span>
+              <span>Usá el círculo para moverte</span> · Arrastrá para mirar
+            </p>
           </div>
-          {!showPhoto && (
-            <span>
-              <Move size={16} /> Arrastrá para mirar alrededor
-            </span>
-          )}
-          <div className="walk-actions">
-            {current > 0 && (
-              <button
-                onClick={() => change(current - 1)}
-                aria-label="Sector anterior"
-              >
-                <ChevronLeft />
-              </button>
-            )}
+          {current === 0 && (
             <button
               className="walk-go"
-              onClick={() => change((current + 1) % stops.length)}
+              onClick={() => controller.current?.enter()}
             >
-              {
-                [
-                  "Entrar a Porter",
-                  "Ir a la barra",
-                  "Ir al escenario",
-                  "Ir al patio",
-                  "Volver al frente",
-                ][current]
-              }
-              <ArrowRight size={18} />
+              Entrar a Porter <ArrowRight size={16} />
             </button>
-          </div>
+          )}
         </div>
-        <nav aria-label="Espacios de Porter">
-          {stops.map(({ name }, n) => (
-            <button
-              key={name}
-              aria-current={n === current ? "step" : undefined}
-              onClick={() => change(n)}
-            >
-              <img alt="" src={spaces[n]} />
-              <span>{name}</span>
-              <ChevronRight size={14} />
-            </button>
-          ))}
-        </nav>
-      </section>
+      ) : (
+        <section className="walk-bottom">
+          <div className="walk-intro">
+            <div aria-live="polite" key={current}>
+              <small>
+                {mode === "loading"
+                  ? "PREPARANDO 3D…"
+                  : showPhoto
+                    ? current === 3
+                      ? "FOTO DE PORTER"
+                      : "VISTA ILUSTRATIVA"
+                    : "RECREACIÓN 3D"}{" "}
+                · 0{current + 1} / 05
+              </small>
+              <h1>{stop.name}</h1>
+              <p>{stop.text}</p>
+            </div>
+            {!showPhoto && (
+              <span>
+                <Move size={16} /> W A S D para caminar · Arrastrá para mirar
+              </span>
+            )}
+            <div className="walk-actions">
+              {current > 0 && (
+                <button
+                  onClick={() => change(current - 1)}
+                  aria-label="Sector anterior"
+                >
+                  <ChevronLeft />
+                </button>
+              )}
+              <button
+                className="walk-go"
+                onClick={() => change((current + 1) % stops.length)}
+              >
+                {
+                  [
+                    "Entrar a Porter",
+                    "Ir a la barra",
+                    "Ir al escenario",
+                    "Ir al patio",
+                    "Volver al frente",
+                  ][current]
+                }
+                <ArrowRight size={18} />
+              </button>
+            </div>
+          </div>
+          <nav aria-label="Espacios de Porter">
+            {stops.map(({ name }, n) => (
+              <button
+                key={name}
+                aria-current={n === current ? "step" : undefined}
+                onClick={() => change(n)}
+              >
+                <img alt="" src={spaces[n]} />
+                <span>{name}</span>
+                <ChevronRight size={14} />
+              </button>
+            ))}
+          </nav>
+        </section>
+      )}
     </main>
+  );
+}
+
+function WalkingPad({ stick }: { stick: (x: number, up: number) => void }) {
+  const pad = useRef<HTMLDivElement>(null);
+  const active = useRef<number | null>(null);
+  const output = useRef(stick);
+  output.current = stick;
+  function reset() {
+    active.current = null;
+    pad.current?.style.removeProperty("--stick-x");
+    pad.current?.style.removeProperty("--stick-y");
+    output.current(0, 0);
+  }
+  useEffect(() => {
+    window.addEventListener("blur", reset);
+    document.addEventListener("visibilitychange", reset);
+    return () => {
+      window.removeEventListener("blur", reset);
+      document.removeEventListener("visibilitychange", reset);
+      reset();
+    };
+  }, []);
+  function point(e: React.PointerEvent<HTMLDivElement>) {
+    if (e.pointerId !== active.current) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5,
+      y = (e.clientY - r.top) / r.height - 0.5;
+    const length = Math.hypot(x, y);
+    const scale = length < 0.042 ? 0 : 1 / Math.max(0.315, length);
+    e.currentTarget.style.setProperty(
+      "--stick-x",
+      x * scale * r.width * 0.28 + "px",
+    );
+    e.currentTarget.style.setProperty(
+      "--stick-y",
+      y * scale * r.height * 0.28 + "px",
+    );
+    output.current(x * scale, -y * scale);
+  }
+  return (
+    <div
+      className="walk-pad"
+      ref={pad}
+      role="group"
+      aria-label="Control de caminata. Arrastrá para moverte o usá W A S D."
+      onPointerDown={(e) => {
+        if (active.current !== null || e.button !== 0) return;
+        active.current = e.pointerId;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        point(e);
+      }}
+      onPointerMove={point}
+      onLostPointerCapture={(e) => {
+        if (active.current === e.pointerId) reset();
+      }}
+    >
+      <ChevronUp />
+      <ChevronRight />
+      <ChevronDown />
+      <ChevronLeft />
+      <i>
+        <Footprints size={21} />
+      </i>
+    </div>
   );
 }

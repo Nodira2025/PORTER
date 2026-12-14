@@ -1,6 +1,9 @@
 import { PerspectiveCamera, Scene, WebGLRenderer, Vector3 } from "three";
 import { aisleX, stops, travelFraction, wrap } from "./stops";
+import { walkControls } from "./controls";
+import { approachDoor, sectorAt, slideWalk } from "./walking";
 import { buildHouse } from "./model";
+import { interiorLens } from "./lens";
 
 export function startTour(
   canvas: HTMLCanvasElement,
@@ -8,14 +11,16 @@ export function startTour(
   initial: number,
   onReady: () => void,
   onFailure: () => void,
+  onWalk: (sector: number | null) => void,
 ) {
   const scene = new Scene();
   const renderer = new WebGLRenderer({
     canvas,
-    antialias: true,
+    antialias: false,
     powerPreference: "high-performance",
   });
   const camera = new PerspectiveCamera(59, 1, 0.048, 90);
+  const lens = interiorLens(renderer, camera);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   // Points are anchored in world space, so they follow the camera when looking around.
   const anchors = [
@@ -27,28 +32,118 @@ export function startTour(
   ];
   let { z, yaw, pitch } = stops[initial],
     index = initial;
+  // In free mode the pose lives in world coordinates, independent of the
+  // device-specific offsets used to frame each guided stop.
+  let free = false,
+    x = stops[initial].x,
+    walked = 0;
+  let lastSector = -1;
   let frame = 0,
     disposed = false,
     shown = false;
   let pending: { index: number; instant: boolean } | undefined;
   let idleScale = 1,
     movingScale = 0.6;
+  let previousFrame = 0,
+    slowFrames = 0;
   let animation: {
     start: number;
     duration: number;
     fromZ: number;
     fromYaw: number;
     fromPitch: number;
+    entry?: { fromX: number; porch: number };
   } | null = null;
+  function fadeIn() {
+    if (!reduced.matches)
+      canvas.animate([{ opacity: 0.12 }, { opacity: 1 }], {
+        duration: 350,
+        easing: "ease-out",
+      });
+  }
+  function portraitAmount() {
+    return Math.max(0, Math.min(1, (1.1 - camera.aspect) / 0.69));
+  }
+  // A visitor anywhere along the sidewalk can line up with the doorway,
+  // pass through it and keep walking without giving up the controls.
+  function enter() {
+    if (!free || z < -0.2 || animation) return;
+    input.clear();
+    const porch = approachDoor(x, z);
+    if (reduced.matches || porch === null) {
+      ({ x, z, yaw, pitch } = stops[1]);
+      yaw += portraitAmount() * 0.256;
+      notifySector();
+      fadeIn();
+    } else {
+      animation = {
+        start: performance.now(),
+        duration: Math.min(6900, 1600 + Math.hypot(x - 3.85, z) * 320),
+        entry: { fromX: x, porch },
+        fromZ: z,
+        fromYaw: yaw,
+        fromPitch: pitch,
+      };
+    }
+    schedule();
+  }
   function schedule() {
     if (!disposed && !frame) frame = requestAnimationFrame(render);
   }
+  function notifySector() {
+    const n = sectorAt(x, z);
+    if (n !== lastSector) {
+      lastSector = n;
+      onWalk(n);
+    }
+  }
+  function explore() {
+    if (!shown || disposed) return;
+    if (free) {
+      animation = null;
+      return;
+    }
+    animation = null;
+    free = true;
+    x = camera.position.x;
+    z = camera.position.z;
+    yaw = camera.rotation.y;
+    pitch = camera.rotation.x;
+    walked = 0;
+    hotspot.hidden = true;
+    notifySector();
+    schedule();
+  }
+  const input = walkControls(canvas, explore, look, schedule);
   function render(now: number) {
     frame = 0;
     if (disposed || !shown) return;
     const target = stops[index];
     let step = 0;
-    if (animation) {
+    const portrait = portraitAmount();
+    if (animation?.entry) {
+      const { fromZ, fromYaw, fromPitch, start, duration } = animation;
+      const { fromX, porch } = animation.entry;
+      const end = stops[1];
+      const t = Math.max(0, Math.min(1, (now - start) / duration));
+      const lineUp = Math.min(1, t / 0.5);
+      const ease = (v: number) => v * v * (3 - 2 * v);
+      const approach = ease(lineUp);
+      const entry = ease(Math.max(0, 2 * t - 1));
+      z = fromZ + (porch - fromZ) * approach + (end.z - porch) * entry;
+      x =
+        fromX +
+        (3.85 - fromX) * approach +
+        (end.x - 3.85) * ease(Math.max(0, Math.min(1, (-z - 1.18) / 1.27)));
+      const faceDoor = Math.atan2(x - 3.85, Math.max(0.6, z + 0.6));
+      const heading =
+        faceDoor + (end.yaw + 0.256 * portrait - faceDoor) * entry;
+      yaw = fromYaw + wrap(heading - fromYaw) * ease(Math.min(1, t * 3));
+      pitch = fromPitch + (end.pitch - fromPitch) * ease(t);
+      notifySector();
+      if (t === 1) animation = null;
+      else schedule();
+    } else if (animation) {
       const t = Math.min(
         1,
         Math.max(0, (now - animation.start) / animation.duration),
@@ -70,9 +165,27 @@ export function startTour(
       if (t >= 1) animation = null;
       else schedule();
     }
+    const motion = input.read(now);
+    if (free && (motion.dx || motion.forward || motion.angle)) {
+      yaw = wrap(yaw + motion.angle);
+      const c = Math.cos(yaw),
+        s = Math.sin(yaw);
+      const next = slideWalk(
+        x,
+        z,
+        c * motion.dx - s * motion.forward,
+        -s * motion.dx - c * motion.forward,
+      );
+      const travelled = Math.hypot(x - next.x, z - next.z);
+      walked += travelled;
+      if (!reduced.matches && travelled > 0.001)
+        step = Math.sin(walked * 6) * 0.009;
+      x = next.x;
+      z = next.z;
+      notifySector();
+    }
     const distance = Math.min(1, Math.max(0, (z - 2) / 10.5));
     const outside = distance * distance * (3 - 2 * distance);
-    const portrait = Math.max(0, Math.min(1, (1.1 - camera.aspect) / 0.69));
     const saloon = Math.exp(-(((z - stops[1].z) / 2.06) ** 2));
     const streetFov = Math.max(
       40,
@@ -87,25 +200,32 @@ export function startTour(
       (67 + portrait * 18) * (1 - outside) + Math.min(103, streetFov) * outside;
     camera.updateProjectionMatrix();
     camera.position.set(
-      aisleX(z),
+      free ? x : aisleX(z),
       1.63 + outside * 0.38 + step,
-      z + outside * portrait * 4.6,
+      free ? z : z + outside * portrait * 4.6,
     );
     camera.rotation.set(
-      pitch - outside * portrait * 0.105,
-      yaw + portrait * (0.03 * outside + 0.256 * saloon),
+      free ? pitch : pitch - outside * portrait * 0.105,
+      free ? yaw : yaw + portrait * (0.03 * outside + 0.256 * saloon),
       0,
       "YXZ",
     );
     try {
-      const scale = animation || drag ? movingScale : idleScale;
+      const active = !!animation || motion.active || motion.dragging;
+      if (active && previousFrame && now - previousFrame > 65)
+        slowFrames = Math.min(8, slowFrames + 1);
+      previousFrame = active ? now : 0;
+      const scale = active
+        ? movingScale * (slowFrames >= 4 ? 0.7 : 1)
+        : idleScale;
       if (renderer.getPixelRatio() !== scale) renderer.setPixelRatio(scale);
-      house.update(z);
-      renderer.render(scene, camera);
+      house.update(camera);
+      lens.render(scene, active);
     } catch {
       onFailure();
       return;
     }
+    if (free) return;
     const p = anchors[index].clone().project(camera);
     hotspot.hidden =
       !!animation ||
@@ -122,8 +242,12 @@ export function startTour(
       h = canvas.clientHeight;
     if (!w || !h) return;
     camera.aspect = w / h;
-    idleScale = Math.min(devicePixelRatio, 1.8, Math.sqrt(1900000 / (w * h)));
-    movingScale = Math.min(idleScale, Math.sqrt(540000 / (w * h)));
+    idleScale = Math.min(
+      Math.max(devicePixelRatio, 1),
+      1.7,
+      Math.sqrt(1620000 / (w * h)),
+    );
+    movingScale = Math.min(idleScale, Math.sqrt(440000 / (w * h)));
     renderer.setSize(w, h, false);
     schedule();
   }
@@ -136,8 +260,8 @@ export function startTour(
       if (disposed) return;
       shown = true;
       if (pending) move(pending.index, pending.instant);
-      schedule();
-      onReady();
+      render(performance.now());
+      if (!disposed) onReady();
     })
     .catch(() => {
       if (!disposed) onFailure();
@@ -150,6 +274,16 @@ export function startTour(
     index = i;
     hotspot.hidden = true;
     const s = stops[index];
+    // A straight interpolation from an arbitrary table could cut through
+    // the bar. Fade the view back in at the selected safe starting point.
+    if (free) {
+      free = false;
+      input.clear();
+      lastSector = -1;
+      onWalk(null);
+      instant = true;
+      fadeIn();
+    }
     if (reduced.matches || instant) {
       animation = null;
       z = s.z;
@@ -167,45 +301,28 @@ export function startTour(
     schedule();
   }
   function look(dx: number, dy: number) {
-    if (animation) return;
+    if (animation && !free) return;
+    if (free) animation = null;
     yaw = wrap(yaw + dx);
     pitch = Math.max(-0.96, Math.min(0.9, pitch + dy));
     schedule();
   }
-  let drag: { id: number; x: number; y: number } | null = null;
-  const down = (e: PointerEvent) => {
-    if (!e.isPrimary || e.button !== 0) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    canvas.setPointerCapture(e.pointerId);
-  };
-  const pan = (e: PointerEvent) => {
-    if (!drag || drag.id !== e.pointerId) return;
-    const speed =
-      1.65 / Math.max(320, Math.min(canvas.clientWidth, canvas.clientHeight));
-    look((e.clientX - drag.x) * speed, (e.clientY - drag.y) * speed);
-    drag.x = e.clientX;
-    drag.y = e.clientY;
-  };
-  const release = () => {
-    drag = null;
-    schedule();
-  };
-  canvas.addEventListener("pointerdown", down);
-  canvas.addEventListener("pointermove", pan);
-  canvas.addEventListener("lostpointercapture", release);
+
   canvas.addEventListener("webglcontextlost", onFailure);
   return {
     move,
-    look,
+    enter,
+    explore,
+    stick: input.stick,
+    enable: input.enable,
     dispose() {
       disposed = true;
+      input.dispose();
       cancelAnimationFrame(frame);
       observer.disconnect();
-      canvas.removeEventListener("pointerdown", down);
-      canvas.removeEventListener("pointermove", pan);
-      canvas.removeEventListener("lostpointercapture", release);
       canvas.removeEventListener("webglcontextlost", onFailure);
       house.dispose();
+      lens.dispose();
       renderer.dispose();
     },
   };
