@@ -58,6 +58,10 @@
   object-fit: cover;
   animation: walk-arrive 0.7s ease both;
 }
+.walk-facade {
+  object-fit: contain;
+  background: linear-gradient(#141621, #34251e 60%, #0f0d0a);
+}
 .walk-world.is-still {
   visibility: hidden;
 }

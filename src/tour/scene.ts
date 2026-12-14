@@ -1,5 +1,5 @@
 import { PerspectiveCamera, Scene, WebGLRenderer, Vector3 } from "three";
-import { aisleX, stops, wrap } from "./stops";
+import { aisleX, stops, travelFraction, wrap } from "./stops";
 import { buildHouse } from "./model";
 
 export function startTour(
@@ -12,7 +12,7 @@ export function startTour(
   const scene = new Scene();
   const renderer = new WebGLRenderer({
     canvas,
-    antialias: false,
+    antialias: true,
     powerPreference: "high-performance",
   });
   const camera = new PerspectiveCamera(59, 1, 0.048, 90);
@@ -22,14 +22,15 @@ export function startTour(
     new Vector3(3.85, 1.44, 0.22),
     new Vector3(-0.55, 1.57, -6.9),
     new Vector3(-0.85, 1.46, -7.55),
-    new Vector3(-3.38, 1.63, -13.5),
-    new Vector3(0.54, 2.03, -23.75),
+    new Vector3(-3.38, 1.14, -13.5),
+    new Vector3(-0.52, 1.25, -23.75),
   ];
   let { z, yaw, pitch } = stops[initial],
     index = initial;
   let frame = 0,
     disposed = false,
     shown = false;
+  let pending: { index: number; instant: boolean } | undefined;
   let idleScale = 1,
     movingScale = 0.6;
   let animation: {
@@ -44,51 +45,62 @@ export function startTour(
   }
   function render(now: number) {
     frame = 0;
-    if (disposed) return;
+    if (disposed || !shown) return;
     const target = stops[index];
+    let step = 0;
     if (animation) {
       const t = Math.min(
         1,
         Math.max(0, (now - animation.start) / animation.duration),
       );
-      const f = t * t * (3 - 2 * t);
       const { fromZ, fromYaw, fromPitch } = animation;
+      const f = travelFraction(fromZ, target.z, t);
       z = fromZ + (target.z - fromZ) * f;
-      const heading =
-        target.z < fromZ ? Math.atan2(aisleX(z) - aisleX(z - 2.6), 2.6) : 0;
+      const heading = Math.atan2(
+        aisleX(z) - aisleX(Math.min(z - 2.45, 0)),
+        Math.max(2.45, z + 1.45),
+      );
       const turn = fromYaw + wrap(target.yaw - fromYaw) * f;
       const throughDoor =
         Math.min(1, Math.abs(target.z - fromZ) / 12) *
-        Math.sin(t * Math.PI) ** 2;
+        Math.sin(f * Math.PI) ** 2;
       yaw = turn + wrap(heading - turn) * throughDoor;
-      pitch = fromPitch + (target.pitch - fromPitch) * f;
+      pitch = (fromPitch + (target.pitch - fromPitch) * f) * (1 - throughDoor);
+      step = Math.sin(z * 3.75) * Math.sin(t * Math.PI) * 0.018;
       if (t >= 1) animation = null;
       else schedule();
     }
-    const outside = Math.min(1, Math.max(0, (z - 3) / 9));
+    const distance = Math.min(1, Math.max(0, (z - 2) / 10.5));
+    const outside = distance * distance * (3 - 2 * distance);
     const portrait = Math.max(0, Math.min(1, (1.1 - camera.aspect) / 0.69));
+    const saloon = Math.exp(-(((z - stops[1].z) / 2.06) ** 2));
     const streetFov = Math.max(
-      42,
-      (2 * Math.atan(7.25 / ((12.5 + 4.6 * portrait) * camera.aspect)) * 180) /
+      40,
+      (2 *
+        Math.atan(
+          (7.25 - 0.66 * portrait) / ((12.5 + 4.6 * portrait) * camera.aspect),
+        ) *
+        180) /
         Math.PI,
     );
     camera.fov =
-      (64 + portrait * 16) * (1 - outside) + Math.min(103, streetFov) * outside;
+      (67 + portrait * 18) * (1 - outside) + Math.min(103, streetFov) * outside;
     camera.updateProjectionMatrix();
     camera.position.set(
       aisleX(z),
-      1.68 + outside * 0.33,
+      1.63 + outside * 0.38 + step,
       z + outside * portrait * 4.6,
     );
     camera.rotation.set(
-      pitch - outside * portrait * 0.1,
-      yaw + outside * portrait * 0.05,
+      pitch - outside * portrait * 0.105,
+      yaw + portrait * (0.03 * outside + 0.256 * saloon),
       0,
       "YXZ",
     );
     try {
       const scale = animation || drag ? movingScale : idleScale;
       if (renderer.getPixelRatio() !== scale) renderer.setPixelRatio(scale);
+      house.update(z);
       renderer.render(scene, camera);
     } catch {
       onFailure();
@@ -110,25 +122,35 @@ export function startTour(
       h = canvas.clientHeight;
     if (!w || !h) return;
     camera.aspect = w / h;
-    idleScale = Math.min(devicePixelRatio, 1.6, Math.sqrt(1150000 / (w * h)));
-    movingScale = Math.min(idleScale, Math.sqrt(345000 / (w * h)));
+    idleScale = Math.min(devicePixelRatio, 1.8, Math.sqrt(1900000 / (w * h)));
+    movingScale = Math.min(idleScale, Math.sqrt(540000 / (w * h)));
     renderer.setSize(w, h, false);
     schedule();
   }
-  const house = buildHouse(scene, schedule);
+  const house = buildHouse(scene);
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
-  house.ready.then(() => {
-    if (disposed) return;
-    shown = true;
-    schedule();
-    onReady();
-  });
+  house.ready
+    .then(() => {
+      if (disposed) return;
+      shown = true;
+      if (pending) move(pending.index, pending.instant);
+      schedule();
+      onReady();
+    })
+    .catch(() => {
+      if (!disposed) onFailure();
+    });
   function move(i: number, instant = false) {
+    if (!shown) {
+      pending = { index: i, instant: instant || i === initial };
+      return;
+    }
     index = i;
+    hotspot.hidden = true;
     const s = stops[index];
-    if (!shown || reduced.matches || instant) {
+    if (reduced.matches || instant) {
       animation = null;
       z = s.z;
       pitch = s.pitch;
@@ -136,7 +158,7 @@ export function startTour(
     } else {
       animation = {
         start: performance.now(),
-        duration: Math.min(3650, 655 + Math.abs(s.z - z) * 121),
+        duration: Math.min(5750, 720 + Math.abs(s.z - z) * 263),
         fromZ: z,
         fromYaw: wrap(yaw),
         fromPitch: pitch,

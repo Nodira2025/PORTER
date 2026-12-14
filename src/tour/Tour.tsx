@@ -19,7 +19,7 @@ import type { startTour } from "./scene";
 import "./tour.css";
 
 export const spaces = [
-  "view-0.webp",
+  "fachada.webp",
   "view-1.webp",
   "view-2.webp",
   "../porter-live.jpg",
@@ -39,6 +39,7 @@ export function Tour() {
   const screen = useRef<HTMLCanvasElement>(null);
   const entry = useRef<HTMLButtonElement>(null);
   const controller = useRef<ReturnType<typeof startTour> | null>(null);
+  const initial = useRef(current);
   const target = useRef(current);
   const stop = stops[current];
   const menu = path(
@@ -83,20 +84,18 @@ export function Tour() {
       controller.current?.dispose();
       controller.current = null;
     };
-    Promise.all([
-      import("./scene"),
-      document.fonts.load('32px "Alfa Slab One"').catch(() => {}),
-      document.fonts.load("32px Anton").catch(() => {}),
-    ])
-      .then(([scene]) => {
-        if (alive)
+    import("./scene")
+      .then((scene) => {
+        if (alive) {
           controller.current = scene.startTour(
             screen.current!,
             entry.current!,
-            target.current,
+            initial.current,
             () => setMode("ready"),
             failed,
           );
+          controller.current.move(target.current);
+        }
       })
       .catch(failed);
     return () => {
@@ -165,7 +164,7 @@ export function Tour() {
       </div>
       {showPhoto && (
         <img
-          className="walk-view"
+          className={"walk-view" + (current === 0 ? " walk-facade" : "")}
           key={stop.name}
           src={spaces[current]}
           alt={
